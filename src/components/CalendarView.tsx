@@ -32,6 +32,22 @@ const MONTH_LABELS = [
   'Dicembre',
 ];
 
+function summarizeDayTxs(list: Transaction[]): { incomeCents: number; expenseCents: number } {
+  let incomeCents = 0;
+  let expenseCents = 0;
+  for (const t of list) {
+    if (t.isDebtCreditMove) continue;
+    if (t.kind === 'income' && t.isReimbursement) {
+      expenseCents -= t.amountCents;
+    } else if (t.kind === 'income') {
+      incomeCents += t.amountCents;
+    } else if (t.kind === 'expense') {
+      expenseCents += t.amountCents;
+    }
+  }
+  return { incomeCents, expenseCents };
+}
+
 export const CalendarView: React.FC<CalendarViewProps> = ({
   transactions,
   recurringRules,
@@ -108,8 +124,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   const dayTxs = txByDay.get(selectedIso) ?? [];
   const dayPlanned = plannedByDay.get(selectedIso) ?? [];
-  const dayIncome = dayTxs.filter((t) => t.kind === 'income').reduce((s, t) => s + t.amountCents, 0);
-  const dayExpense = dayTxs.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amountCents, 0);
+  const { incomeCents: dayIncome, expenseCents: dayExpense } = summarizeDayTxs(dayTxs);
   const dayNet = dayIncome - dayExpense;
 
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
@@ -267,8 +282,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <span style={{ color: 'var(--semantic-positive)' }}>
           +{formatEur(dayIncome)}
         </span>
-        <span style={{ color: 'var(--text-secondary)' }}>
-          -{formatEur(dayExpense)}
+        <span style={{ color: dayExpense < 0 ? 'var(--semantic-positive)' : 'var(--text-secondary)' }}>
+          {dayExpense < 0 ? '+' : dayExpense > 0 ? '−' : ''}
+          {formatEur(Math.abs(dayExpense))}
         </span>
         <span
           className="ml-auto font-semibold"
@@ -325,8 +341,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             }
             const list = txByDay.get(iso) ?? [];
             const planned = plannedByDay.get(iso) ?? [];
-            const inc = list.filter((t) => t.kind === 'income').reduce((s, t) => s + t.amountCents, 0);
-            const exp = list.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amountCents, 0);
+            const { incomeCents: inc, expenseCents: rawExp } = summarizeDayTxs(list);
+            const exp = Math.max(0, rawExp);
             const isSelected = iso === selectedIso;
             const dayNum = Number(iso.slice(8));
 

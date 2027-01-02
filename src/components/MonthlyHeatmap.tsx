@@ -166,7 +166,7 @@ export const MonthlyHeatmap: React.FC<MonthlyHeatmapProps> = ({
       if (iso < startIso || iso > todayIso) continue;
       const prev = map.get(iso) ?? { expenseCents: 0, incomeCents: 0 };
       if (tx.kind === 'income' && tx.isReimbursement) {
-        prev.expenseCents = Math.max(0, prev.expenseCents - tx.amountCents);
+        prev.expenseCents -= tx.amountCents;
       } else if (tx.kind === 'income') {
         prev.incomeCents += tx.amountCents;
       } else if (tx.kind === 'expense') {
@@ -239,7 +239,7 @@ export const MonthlyHeatmap: React.FC<MonthlyHeatmapProps> = ({
         >
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-[2px] rounded-full"
+            className="inline-block h-3.5 w-[3px] rounded-full"
             style={{ backgroundColor: 'var(--accent-primary)' }}
           />
           Heat Map 12M

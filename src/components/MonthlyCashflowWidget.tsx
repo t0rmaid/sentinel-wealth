@@ -69,7 +69,7 @@ export const MonthlyCashflowWidget: React.FC<MonthlyCashflowWidgetProps> = ({
         if (!Number.isFinite(d) || d < 1 || d > dim) continue;
         const idx = d - 1;
         if (tx.kind === 'income' && tx.isReimbursement) {
-          exp[idx] = Math.max(0, exp[idx] - tx.amountCents);
+          exp[idx] -= tx.amountCents;
         } else if (tx.kind === 'income') {
           inc[idx] += tx.amountCents;
         } else if (tx.kind === 'expense') {
@@ -83,7 +83,7 @@ export const MonthlyCashflowWidget: React.FC<MonthlyCashflowWidgetProps> = ({
       for (let i = 0; i < dim; i++) {
         te += exp[i];
         ti += inc[i];
-        const sum = exp[i] + inc[i];
+        const sum = Math.max(0, exp[i]) + inc[i];
         if (sum > mt) mt = sum;
       }
 
@@ -127,7 +127,7 @@ export const MonthlyCashflowWidget: React.FC<MonthlyCashflowWidgetProps> = ({
         >
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-[2px] rounded-full"
+            className="inline-block h-3.5 w-[3px] rounded-full"
             style={{ backgroundColor: 'var(--accent-primary)' }}
           />
           Flusso {monthName}
@@ -180,9 +180,12 @@ export const MonthlyCashflowWidget: React.FC<MonthlyCashflowWidgetProps> = ({
             </div>
             <div
               className="mt-0.5 truncate text-[13px] font-semibold"
-              style={{ color: 'var(--semantic-negative)' }}
+              style={{
+                color: totExp < 0 ? 'var(--semantic-positive)' : 'var(--semantic-negative)',
+              }}
             >
-              −{formatEur(totExp, { masked: privacyMode })}
+              {totExp < 0 ? '+' : totExp > 0 ? '−' : ''}
+              {formatEur(Math.abs(totExp), { masked: privacyMode })}
             </div>
           </div>
           <div
@@ -243,7 +246,7 @@ export const MonthlyCashflowWidget: React.FC<MonthlyCashflowWidgetProps> = ({
           {Array.from({ length: daysInMonth }, (_, idx) => {
             const d = idx + 1;
             const x = padX + idx * step + (step - bw) / 2;
-            const exp = expByDay[idx];
+            const exp = Math.max(0, expByDay[idx]);
             const inc = incByDay[idx];
             const tot = exp + inc;
             const isSel = validSelectedDay === d;
